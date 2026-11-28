@@ -9,7 +9,7 @@ Proteus is an open vision design for a processor built from regularly repeated, 
 ## Documents
 
 - Read online: [Specification](Proteus_Specification.md)
-- PDF: [Proteus_Specification_v3.28.pdf](Proteus_Specification_v3.28.pdf)
+- PDF: [Proteus_Specification_v3.40.pdf](Proteus_Specification_v3.40.pdf)
 
 ## Status
 
