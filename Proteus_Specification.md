@@ -3,13 +3,13 @@
 
 *Anything, anywhere — an open fabric shaped by configuration.*
 
-**Technical Architecture Specification · Revision 3.49**
+**Technical Architecture Specification · Revision 3.50**
 
 > **Design philosophy.** Trade-offs are central to Proteus, and everything in it can be shaped by need. Neither a single cell format nor homogeneity is mandatory: where a product requires it, cell variants or, for example for memory, a separate RAM texture can be designed. What every cell and texture must be is **programmable** and **repeatable**, so that the fabric stays a regular structure one toolchain can target.
 
 > **Vision: anything, anywhere.** Proteus aims at an open fabric that can become anything and be placed anywhere. *Anything:* the same cells can be configured at boot as a minimal CPU, GPU and RAM, a controller or an accelerator, under whichever instruction set the implementer chooses. *Anywhere:* the fabric is not tied to a material or a size. It can be a small chip, a large die or, in principle, a thin film laminated onto or built into everyday surfaces — walls, curtains, panels, vehicle bodies or metal surfaces — cut to size, where work spread over a wide area is expected to run cool and on little energy. Faulty or cut-off cells are left out instead of discarding the whole. None of this is claimed as proven; it is the direction the architecture is designed to allow, and each step has its price (Section 1.3).
 
-> **The author's candid view.** *"Inspiration crossed imagination. The ordinary surfaces around us — a wall, a curtain, the objects of everyday life — might also be able to compute."*
+> **The author's candid view.** *"Inspiration crossed paths with imagination. The ordinary surfaces around us — a wall, a curtain, the objects of everyday life — might also be able to compute."*
 
 **Abstract.** Proteus is a processor architecture built from regularly repeated cell structures rather than from an assembly of separately designed functional blocks. No region of the general fabric is permanently fabricated as an ALU, a cache, a graphics processor or a memory controller. Compute, memory, routing, VRAM and I/O are roles that groups of cells take on at boot through a verified configuration; in the recommended default, the configuration does not change while the device is running. The architecture is derived from the cellular-automaton principle, best known through John Conway's Game of Life: repeated cells, local neighbour connectivity in the data plane by default, no required central controller, and complex behaviour emerging from configuration rather than from the cells themselves.
 
