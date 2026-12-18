@@ -3,7 +3,7 @@
 
 *Anything, anywhere — an open fabric shaped by configuration.*
 
-**Technical Architecture Specification · Revision 3.40**
+**Technical Architecture Specification · Revision 3.48**
 
 > **Design philosophy.** Trade-offs are central to Proteus, and everything in it can be shaped by need. Neither a single cell format nor homogeneity is mandatory: where a product requires it, cell variants or, for example for memory, a separate RAM texture can be designed. What every cell and texture must be is **programmable** and **repeatable**, so that the fabric stays a regular structure one toolchain can target.
 
@@ -46,6 +46,8 @@ No physical architecture is best under all conditions, and Proteus does not pret
 A trade-off here is not a compromise; it is a route deliberately chosen to reach a goal within the limits physics allows. Two consequences follow. Wherever physics admits more than one route, the architecture admits all of them and leaves the choice to the product. And the architecture makes no claim to a single best configuration: the best configuration is the one that reaches the product's goal with the means available, and that differs by product, process and workload. Limits that are genuinely physical, such as propagation speed, heat removal or die area, are treated as the boundary within which choices are made.
 
 **Essentials and recommended defaults.** This document has only three essentials: cells and textures are **programmable** and **repeatable**, and their function is **determined by configuration**. Everything else is a recommended default; the manufacturer may choose differently according to the trade-off and the need.
+
+This document does not assume today's common manufacturing conventions (a round wafer, a rectangular die, planar placement, a particular material) as requirements of the architecture; which of them is used is left to the manufacturer. Different choices may, in principle, offer a variety of advantages, depending on the preference and the product.
 
 ## 1.4 Homogeneity and a single cell format are not mandatory
 
@@ -151,7 +153,7 @@ No single clock speed is defined for Proteus. How fast a region can run is set b
 
 The chip does not have to run at full load all the time. Some of the structures built at boot can work while others sleep. A sleeping region is configured, merely inactive; it is expected to draw little or no dynamic power, and with power gating its leakage can also be reduced.
 
-Wake-up happens by propagation. When load rises, a working region sends data or a wake signal to its neighbour; that signal activates the next region in the same way as the handshake in the asynchronous model. When load falls, regions go back to sleep in turn. The same principle applies between chips: several Proteus chips can wake one another according to load.
+Wake-up happens by propagation. When load rises, a working region sends data or a wake signal to its neighbour; that signal activates the next region in the same way as the handshake in the asynchronous model. When load falls, regions go back to sleep in turn. The same principle applies between chips: several Proteus chips can wake one another according to load. If the clock model allows it, the clock speed of a region may also be adjusted according to load, within the limits set by its geometry (Section 2.6). Whether and how this is done is left to the product.
 
 This is not reconfiguration. The roles and connections of the regions were built at boot and do not change; only which region is active changes.
 
@@ -198,7 +200,7 @@ For the von Neumann bottleneck, what matters is not vertical but lateral distanc
 
 ## 2.10 Sizing by dicing
 
-The fabric is a repetition of the same tile. If each tile is designed to work on its own, the same silicon wafer can be cut into chips of the desired size: one tile becomes a small IoT chip, four tiles a controller, dozens of tiles a large processor. All of them come from the same mask set and the same wafer; the possible sizes are planned in the mask design (where cuts are intended), and which of them is used is decided at dicing. On silicon, the cut lines are planned in advance. On a wide-area, flexible fabric-like material (Example G), a cut could in principle be made anywhere along tile boundaries; cells damaged by the cut are treated as faulty cells (Section 5.3). Both cases are options, not requirements.
+The fabric is a repetition of the same tile. If each tile is designed to work on its own, the same silicon wafer can be cut into chips of the desired size: one tile becomes a small IoT chip, four tiles a controller, dozens of tiles a large processor. All of them come from the same mask set and the same wafer; the possible sizes are planned in the mask design (where cuts are intended), and which of them is used is decided at dicing. On silicon, the cut lines are planned in advance. On a wide-area, flexible fabric-like material (Example G), a cut could in principle be made anywhere along tile boundaries; cells damaged by the cut are treated as faulty cells (Section 5.3). Both cases are options, not requirements. The geometry of the wafer or base is not a requirement of this document either; depending on the material and the manufacturing technique, it need not, in principle, be round, and the choice is left to the manufacturer.
 
 ![Figure 5 — Chips of different sizes from the same wafer: cuts of 1, 2×2 and 4×4 tiles.](fig_dicing.png){.ex}
 
@@ -252,7 +254,7 @@ The boot cells verify the chain starting from the root; if any link is invalid, 
 
 ## 3.3 Shadow Control Network
 
-In the recommended design, two planes are kept separate. The **data plane** is the configured topology that carries computation. The **Shadow Control Network** is a persistent, independent channel that carries the configuration and verification data at boot, and only fault reports and telemetry at runtime; it never carries user data. In the recommended default, it accepts no configuration commands at runtime. Because it does not depend on the configurable fabric, it remains usable when a region has faulted.
+In the recommended design, two planes are kept separate. The **data plane** is the configured topology that carries computation. The **Shadow Control Network** is a persistent, independent channel that carries the configuration and verification data at boot, and mainly fault reports and telemetry at runtime. In the recommended default, it accepts no configuration commands at runtime. Because it does not depend on the configurable fabric, it remains usable when a region has faulted.
 
 The width of the network is left to the manufacturer. The time to load the configuration, and therefore the boot time, scales roughly as (number of cells × bits per cell) ÷ control-network bandwidth.
 
@@ -273,6 +275,7 @@ The items below are recommended defaults; none is mandatory, and a manufacturer 
 * **Isolation by topology.** Unless a configuration explicitly builds a routing bridge, there is no physical data path between regions assigned to different workloads. With no shared cache and no shared bus, side channels that rely on those shared resources are avoided by construction; other channels, such as the power network, heat and the silicon substrate, remain physically shared and are not addressed by topology.
 * **Traps.** A region that encounters a logical fault halts and reports its state over the Shadow Control Network without affecting other regions. Physical faults are handled differently: faulty cells are recorded and left out of the configuration at the next boot. The configuration's signature covers the logical configuration; mapping around cells recorded as faulty is a separate, verified step whose method is left to the manufacturer.
 * **Standby region.** A copy of a critical region can be built at boot as a standby and kept asleep (Section 2.7). When a FAULT occurs in the main region, the control region switches the work to the standby, which wakes up; the device can continue without a restart. The standby continues from its last saved state (a checkpoint) or restarts the work; the method is left to the product. No structure changes; only which region is active changes. Trade-off: the standby region occupies area; the product decides which regions to duplicate.
+* **Boot cell redundancy and recovery.** The manufacturer may, if it so chooses, build the boot cells in more than one copy. If one group is faulty, another group may start the device and, at the next boot, configure other cells to take over part of the faulty group's work, which may help limit the damage. Whether and how this is done is left to the product and has not been measured; if no working boot cell remains, the device cannot start.
 * **State saving.** A region can be frozen, its intermediate state written to memory and later restored to the same region. In the recommended default, the region is not moved to other cells, since that requires reconfiguration at runtime.
 * **Observability.** Probe cells placed at configuration time stream telemetry over the Shadow Control Network without loading the data plane.
 
@@ -345,6 +348,8 @@ Capacity scales with array size; the cell and its verification carry over unchan
 **Material independence.** The architecture is not tied to any particular material or manufacturing process. Cells can be made in silicon and, in principle, in another technology, such as graphene. The maturing of such a technology is a matter for manufacturing, not for the architecture.
 
 What a device becomes is decided by the array size and textures chosen at manufacture and by the configuration loaded at boot. To change the configuration, a new verified image is written and the device restarted; in the recommended default, a running device does not transform itself. None of these devices claims to outperform hardware designed specifically for the same job.
+
+A new capability that would require new silicon in a fixed design, such as a new instruction, may, within the capacity of the fabric, be added to an existing Proteus device as a new configuration. Whether this holds in practice has not been measured. A Proteus device whose original purpose has ended may, within its capacity, be given a new configuration for a different purpose, which may extend its useful economic life. Whether this holds in practice has not been measured.
 
 ## 5.2 Example devices
 
